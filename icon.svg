@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#141821"/>
+  <circle cx="116" cy="112" r="8" fill="#ffffff" opacity=".8"/>
+  <circle cx="408" cy="142" r="6" fill="#ffffff" opacity=".65"/>
+  <circle cx="378" cy="78" r="4" fill="#ffffff" opacity=".55"/>
+  <text x="256" y="354" text-anchor="middle" font-size="270" font-family="Segoe UI Emoji, Apple Color Emoji, sans-serif">🛸</text>
+</svg>
