@@ -168,7 +168,16 @@
         outline-offset: 8px;
       }
 
+      .icon img {
+        grid-area: 1 / 1;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: inherit;
+      }
+
       .icon {
+        grid-template: 100% / 100%;
         width: clamp(84px, 15vw, 126px);
         aspect-ratio: 1;
         display: grid;
@@ -282,7 +291,7 @@
     <script>
       const GITHUB_USER = "SEVENELEVENSHAO";
       const HOME_REPOSITORY = `${GITHUB_USER}.github.io`.toLowerCase();
-      const CACHE_KEY = `github-pages-apps:${GITHUB_USER}:v2`;
+      const CACHE_KEY = `github-pages-apps:${GITHUB_USER}:v3`;
       const CACHE_MAX_AGE = 10 * 60 * 1000;
       const HERBZ_ICON_KEY = "herbz-home-icon";
       const plantIcons = [
@@ -294,52 +303,40 @@
         "\u{1fad0}", "\u{1f349}", "\u{1f95d}", "\u{1f34d}"
       ];
 
-      const meridian = {
-        name: "Meridian TCM Clinician Portal",
-        url: "https://sevenelevenshao.github.io/meridian-tcm-chart/",
-        emoji: "🌿"
-      };
-      const fallbackApps = [
-        meridian,
-        {
-          name: "AcuAcu",
-          url: "https://sevenelevenshao.github.io/AcuAcu/",
-          emoji: "\u{1f408}"
-        },
-        {
-          name: "ASANAMED",
-          url: "https://sevenelevenshao.github.io/ASANAMED/",
-          emoji: "\u{1f3e5}"
-        },
-        {
-          name: "Medbridge CX Journey",
-          url: "https://sevenelevenshao.github.io/medbridge-cx-journey/",
-          emoji: "\u{1f5fa}\ufe0f"
-        },
-        {
-          name: "CyberTemple",
-          url: "https://sevenelevenshao.github.io/CyberTemple/",
-          emoji: "\u26e9\ufe0f"
-        }
+      // Repository names preserve the case used in GitHub Pages paths.
+      const shortcuts = [
+        ["acu-five-practice", "🎯", "icon.svg"],
+        ["acu-map-app", "📍"],
+        ["AcuAcu", "🐈"],
+        ["acupuncture-master-bank", "🏆"],
+        ["ASANAMED", "🏥"],
+        ["auricular-atlas", "👂", "ear-icon.png"],
+        ["CyberTemple", "⛩️"],
+        ["eval-studio", "📊"],
+        ["FiveShu-Saam-Guide", "☯️"],
+        ["formula-rhymes-app", "🎵", "icon.svg"],
+        ["herbz-app", "🌿"],
+        ["medbridge-cx-journey", "🗺️"],
+        ["meridian-tcm-chart", "🌿", "meridian-192.png", "Meridian TCM Clinician Portal"],
+        ["open-herbology", "🌱", "icon"],
+        ["scalp-acupuncture-atlas", "🧠"],
+        ["tcm-case-bank", "🗂️"],
+        ["tcm-internal-medicine-test-bank", "📝"],
+        ["tcm-learn", "📚"],
+        ["traumatology-formula-guide", "🦴"],
+        ["xinglinji-web", "🌳", "index.apple-touch-icon.png"]
       ];
-
-      const customIcons = new Map(
-        fallbackApps.map((app) => {
-          const repositoryName = new URL(app.url).pathname
-            .split("/")
-            .filter(Boolean)
-            .pop()
-            .toLowerCase();
-          return [repositoryName, app.emoji];
-        })
-      );
+      const customIcons = new Map(shortcuts.map(([name, emoji, file, title]) => [
+        name.toLowerCase(),
+        { emoji, title, logo: file && `/${name}/${file}` }
+      ]));
       const appGrid = document.querySelector("#appGrid");
       const emptyState = document.querySelector("#emptyState");
       const search = document.querySelector("#appSearch");
       const syncStatus = document.querySelector("#syncStatus");
       const syncStatusText = document.querySelector("#syncStatusText");
       const herbzIcon = chooseHerbzIcon();
-      let apps = fallbackApps;
+      let apps = shortcuts.map(([name]) => appFromRepository({ name }));
 
       document.querySelector("#today").textContent = new Intl.DateTimeFormat(
         undefined,
@@ -365,13 +362,11 @@
             icon.className = "icon";
             icon.setAttribute("aria-hidden", "true");
             icon.textContent = app.emoji;
-            if (app.url === meridian.url) {
-              const logo = document.createElement("img");
-              logo.src = meridian.url + "meridian-192.png";
-              logo.alt = "";
-              logo.style.cssText = "width:100%;height:100%;border-radius:inherit";
-              logo.onerror = () => { icon.textContent = meridian.emoji; };
-              icon.replaceChildren(logo);
+            if (app.logo) {
+              const image = new Image();
+              image.alt = "";
+              image.onload = () => icon.replaceChildren(image);
+              image.src = app.logo;
             }
 
             label.className = "label";
@@ -410,40 +405,15 @@
         return icon;
       }
 
-      function iconForRepository(repositoryName, displayName) {
-        if (repositoryName.toLowerCase() === "herbz-app") {
-          return herbzIcon;
-        }
-
-        return (
-          customIcons.get(repositoryName.toLowerCase()) ||
-          displayName.charAt(0).toUpperCase()
-        );
-      }
-
-      function appFromRepository(repository) {
-        if (repository.name === "meridian-tcm-chart") return meridian;
-        const displayName = repository.name.replace(/[-_]+/g, " ");
+      function appFromRepository({ name }) {
+        const key = name.toLowerCase();
+        const icon = customIcons.get(key);
         return {
-          name: displayName,
-          url: `https://${GITHUB_USER.toLowerCase()}.github.io/${encodeURIComponent(repository.name)}/`,
-          emoji: iconForRepository(repository.name, displayName)
+          name: icon?.title ?? name.replace(/[-_]+/g, " "),
+          url: `https://${GITHUB_USER.toLowerCase()}.github.io/${encodeURIComponent(name)}/`,
+          emoji: key === "herbz-app" ? herbzIcon : icon?.emoji ?? "🧩",
+          logo: icon?.logo
         };
-      }
-
-      function refreshDynamicIcons(discoveredApps) {
-        return discoveredApps.map((app) => {
-          if (app.url === meridian.url) return meridian;
-          const repositoryName = new URL(app.url).pathname
-            .split("/")
-            .filter(Boolean)
-            .pop();
-
-          return {
-            ...app,
-            emoji: iconForRepository(repositoryName, app.name)
-          };
-        });
       }
 
       function readCache() {
@@ -503,7 +473,7 @@
       async function syncApps() {
         const cachedApps = readCache();
         if (cachedApps) {
-          apps = refreshDynamicIcons(cachedApps);
+          apps = cachedApps.map(appFromRepository);
           renderApps(search.value);
           setStatus("online", `${apps.length} apps online`);
           return;
@@ -514,7 +484,7 @@
           apps = repositories
             .map(appFromRepository)
             .sort((left, right) => left.name.localeCompare(right.name));
-          writeCache(apps);
+          writeCache(repositories.map(({ name }) => ({ name })));
           renderApps(search.value);
           setStatus("online", `${apps.length} apps online`);
         } catch (error) {
